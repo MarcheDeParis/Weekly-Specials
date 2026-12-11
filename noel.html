@@ -99,6 +99,9 @@ body.fr .meta-en{display:none}body.fr .meta-fr{display:block}
 .qty input{width:46px;height:36px;border:none;text-align:center;font-size:.95rem;font-weight:600;font-variant-numeric:tabular-nums;-moz-appearance:textfield;background:transparent}
 .qty input:focus{outline:2px solid var(--navy);outline-offset:-2px;border-radius:4px}
 .qty input::-webkit-outer-spin-button,.qty input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+/* KG quantities are read-only: no caret, no keyboard, no focus ring */
+.qty input[readonly],.sv-qty input[readonly]{cursor:default;caret-color:transparent;user-select:none;-webkit-user-select:none;pointer-events:none}
+.qty input[readonly]:focus,.sv-qty input[readonly]:focus{outline:none}
 .qnum{position:relative;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 .qty.kgqty .qnum input{width:52px;text-align:center;padding:0 4px}
 .qkg{position:absolute;right:5px;bottom:4px;font-size:.5rem;font-weight:700;color:var(--muted);line-height:1;pointer-events:none;white-space:nowrap;letter-spacing:.02em}
@@ -1723,6 +1726,7 @@ function renderSV(){
  svCart.style.display='';
  svKg.style.display=isKg?'':'none';
  svInp.step=isKg?(it.w||'any'):'1';svInp.inputMode=isKg?'decimal':'numeric';
+ svInp.readOnly=!!isKg;svInp.tabIndex=isKg?-1:0;
  const st=state[s.key];
  const q=st?(it.fl?(st.fi!=null?(st.fq[st.fi]||0):0):st.qty):0;
  svInp.value=fmtQ(q);
@@ -1750,7 +1754,7 @@ function svApply(k,v){const s=state[k];if(!s)return;
  rowAPI[k].setQ(v);svRefreshAdded();}
 svMinus.onclick=()=>{const k=svCurKey();if(!k||!rowAPI[k])return;svApply(k,svSelQty(k)-rowAPI[k].step);};
 svPlus.onclick=()=>{const k=svCurKey();if(!k||!rowAPI[k])return;svApply(k,svSelQty(k)+rowAPI[k].step);};
-svInp.onfocus=()=>svInp.select();
+svInp.onfocus=()=>{if(svInp.readOnly)svInp.blur();else svInp.select();};
 svInp.oninput=()=>{const k=svCurKey(),a=rowAPI[k];if(!a)return;
  let v=a.isKg?parseFloat(svInp.value):parseInt(svInp.value);v=isNaN(v)?0:Math.max(0,v);
  svApply(k,v);};
@@ -1878,6 +1882,7 @@ CATEGORIES.forEach(c=>{
   const qty=document.createElement('div');qty.className='qty'+(isKg?' kgqty':'');
   const minus=document.createElement('button');minus.type='button';minus.textContent='−';
   const inp=document.createElement('input');inp.type='number';inp.min='0';inp.step=isKg?(it.w||'any'):'1';inp.value='0';inp.inputMode=isKg?'decimal':'numeric';
+  if(isKg){inp.readOnly=true;inp.tabIndex=-1;}   // KG items: weight set by − / + only (pack steps), never typed
   const plus=document.createElement('button');plus.type='button';plus.textContent='+';
   if(isKg){const wrap=document.createElement('span');wrap.className='qnum';
    const kg=document.createElement('span');kg.className='qkg';kg.textContent='kg';kg.setAttribute('aria-hidden','true');
@@ -1894,7 +1899,7 @@ CATEGORIES.forEach(c=>{
   rowAPI[key]={setQ:setQ,step:step,isKg:isKg,isFlav:isFlav,selQ:selQ,renderPrice:renderPrice};
   minus.onclick=()=>setQ(selQ()-step);
   plus.onclick=()=>setQ(selQ()+step);
-  inp.onfocus=()=>inp.select();
+  inp.onfocus=()=>{if(inp.readOnly)inp.blur();else inp.select();};
   inp.oninput=()=>{const v=isKg?parseFloat(inp.value):parseInt(inp.value);const nv=isNaN(v)?0:Math.max(0,v);
    if(isFlav){if(state[key].fi==null){flashPick(key);return;}setFlavQty(key,state[key].fi,Math.round(nv));row.classList.toggle('active',state[key].qty>0);return;}
    state[key].qty=nv;row.classList.toggle('active',state[key].qty>0);recalc();};
